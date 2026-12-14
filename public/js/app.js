@@ -1078,10 +1078,17 @@ document.addEventListener('click', async (e) => {
 
   const themeBtn = e.target.closest('[data-set-theme]');
   if (themeBtn) {
-    await api('/api/settings', { method: 'PATCH', body: { theme: themeBtn.dataset.setTheme } });
-    await refreshState(false);
-    if (themeBtn.dataset.stayOnboard === '1') openModal(renderOnboardingModal(state, onboardStep), false);
-    else await openSettings('general');
+    const nextTheme = themeBtn.dataset.setTheme || 'light';
+    applyTheme(nextTheme);
+    if (state?.settings) state.settings.theme = nextTheme;
+    document.querySelectorAll('[data-set-theme]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.setTheme === nextTheme);
+    });
+    try {
+      await api('/api/settings', { method: 'PATCH', body: { theme: nextTheme } });
+    } catch (err) {
+      toast(err.message || 'Could not save theme');
+    }
     return;
   }
   const delCustom = e.target.closest('[data-delete-custom-conn]');
