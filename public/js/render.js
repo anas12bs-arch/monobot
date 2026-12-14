@@ -855,14 +855,34 @@ export function renderCreateModal(state, mode = 'bot', draft = { color: '#8b5cf6
     }`;
 }
 
+export function renderArtifactsPopover(state, activeRoom, showAll = false) {
+  const all = (state?.artifacts || []).filter(
+    (a) => !activeRoom || (a.room_type === activeRoom.type && a.room_id === activeRoom.id)
+  );
+  const list = all.length ? all : (state?.artifacts || []);
+  const visible = showAll ? list : list.slice(0, 4);
+  const rows = visible
+    .map(
+      (a) => `<button type="button" class="artifacts-pop-item" data-open-artifact="${esc(a.id)}">
+        <span style="color:var(--text-muted);flex-shrink:0;display:inline-flex">${icon('file', 16)}</span>
+        <span>${esc(a.title || a.filename || 'Document')}</span>
+      </button>`
+    )
+    .join('');
+  return `<div class="artifacts-pop-head">
+      <span>Artifacts</span>
+      <span class="art-count-pill" style="margin:0">${list.length}</span>
+    </div>
+    <div class="artifacts-pop-list">${rows || '<div style="font-size:12.5px;color:var(--text-muted);padding:4px 2px">No artifacts yet.</div>'}</div>
+    ${!showAll && list.length > 4 ? `<button type="button" class="artifacts-pop-more" id="btnSeeAllArtifacts">See all (${list.length})</button>` : ''}`;
+}
+
 export function renderSettingsShell(state, tab = 'general', museInfo = null, marketData = null, marketPreview = null, sessions = [], catalogData = null, catalogCat = 'All', catalogQuery = '') {
   const navItems = [
     ['general', 'settings', 'General'],
     ['connectors', 'plug', 'Connectors'],
     ['marketplace', 'store', 'Marketplace'],
     ['limits', 'chart', 'Usage & Limits'],
-    ['hosting', 'globe', '24/7 & Wake'],
-    ['artifacts', 'file', 'Library'],
   ];
   const navHtml = navItems
     .map(
@@ -1436,35 +1456,43 @@ function renderMarketplacePane(marketData, preview) {
 function renderLimitsPane(state) {
   const m = state.muse || {};
   const usage = m.usage || {};
-  const pct = typeof usage.weekly_percent === 'number' ? Math.max(0, Math.min(100, usage.weekly_percent)) : 0;
   const hasPct = typeof usage.weekly_percent === 'number';
+  const pct = hasPct ? Math.max(0, Math.min(100, usage.weekly_percent)) : 0;
   const mode = state.settings.autonomy_mode || 'ask';
   const maxTurns = state.settings.max_team_turns || 8;
-  const claimTxt = m.avg_claim_ms ? `${m.avg_claim_ms} ms` : '—';
-  const replyTxt = m.avg_reply_ms ? `${m.avg_reply_ms} ms` : '—';
   const activeBots = (state.bots || []).filter((b) => !b.is_archived).length;
   const activeConns = (state.connectors || []).filter((c) => c.status === 'connected').length;
-  const extraTokens = usage.extra_tokens || usage.token_reserve || 'Unlimited (Muse Plan)';
+  const weeklyLimitLabel = usage.weekly_limit || (hasPct ? `${pct.toFixed(0)}% used` : 'Waiting for Muse sync');
+  const weeklyRemaining = usage.weekly_remaining || (hasPct ? `${(100 - pct).toFixed(0)}% remaining` : 'Synced automatically on next Muse reply');
+  const extraTokens = usage.extra_tokens || usage.token_reserve || 'None reported';
 
   return `<h2>Usage &amp; Limits</h2>
-    <p class="settings-lead">Live Muse token reserve, SignalBus latency, active workspace capacity, and autonomy guardrails.</p>
-    <div class="metrics-row">
-      <div class="metric-box"><div class="metric-val">&lt; 5 ms</div><div class="metric-label">SignalBus wakeup</div></div>
-      <div class="metric-box"><div class="metric-val">${esc(claimTxt)}</div><div class="metric-label">Avg Muse claim</div></div>
-      <div class="metric-box"><div class="metric-val">${esc(replyTxt)}</div><div class="metric-label">Avg Muse reply</div></div>
-      <div class="metric-box"><div class="metric-val">${activeBots} / ${activeConns}</div><div class="metric-label">Bots / Apps live</div></div>
+    <p class="settings-lead">Your weekly Muse token limit, extra token balance, and team autonomy guardrails.</p>
+
+    <div class="card-box" style="padding:18px 20px;margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;gap:12px">
+        <div>
+          <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted)">Weekly Limit</div>
+          <div style="font-size:20px;font-weight:700;margin-top:2px">${esc(String(weeklyLimitLabel))}</div>
+        </div>
+        <span style="font-size:13px;font-weight:600;color:${pct > 80 ? 'var(--accent-red)' : 'var(--accent-green)'}">${esc(String(weeklyRemaining))}</span>
+      </div>
+      <div class="quota-bar" style="height:8px;margin-bottom:12px"><div class="quota-fill" style="width:${hasPct ? pct : 0}%;background:${pct > 80 ? 'var(--accent-red)' : 'var(--accent-blue)'}"></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--border);font-size:13px">
+        <span style="color:var(--text-secondary)">Extra / Bonus Tokens</span>
+        <strong style="color:var(--text-primary)">${esc(String(extraTokens))}</strong>
+      </div>
     </div>
 
-    <div class="card-box" style="padding:16px 18px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <div>
-          <strong style="font-size:14px">Muse Weekly Quota &amp; Extra Tokens</strong>
-          <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Extra / Reserve: <strong style="color:var(--accent-green)">${esc(String(extraTokens))}</strong></div>
-        </div>
-        <span style="font-size:13px;font-weight:700;color:${pct > 80 ? 'var(--accent-red)' : 'var(--accent-green)'}">${hasPct ? `${pct.toFixed(1)}% used` : 'Healthy · Ready'}</span>
+    <div class="row-grid" style="margin-bottom:14px">
+      <div class="card-box" style="margin:0;padding:14px 16px">
+        <div style="font-size:12px;color:var(--text-muted)">Active Bots</div>
+        <div style="font-size:20px;font-weight:700;margin-top:2px">${activeBots}</div>
       </div>
-      <div class="quota-bar" style="height:8px;margin-bottom:8px"><div class="quota-fill" style="width:${hasPct ? pct : 6}%;background:${pct > 80 ? 'var(--accent-red)' : 'var(--accent-green)'}"></div></div>
-      <div style="font-size:12px;color:var(--text-muted)">Updated automatically by Muse via <code>/api/muse/usage</code>. Remaining quota carries no per-seat Monobot fee.</div>
+      <div class="card-box" style="margin:0;padding:14px 16px">
+        <div style="font-size:12px;color:var(--text-muted)">Connected Apps</div>
+        <div style="font-size:20px;font-weight:700;margin-top:2px">${activeConns}</div>
+      </div>
     </div>
 
     <div class="card-box">

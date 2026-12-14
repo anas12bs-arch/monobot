@@ -4,6 +4,7 @@ import { api, connectStream } from './api.js';
 import { avatarHtml } from './avatar.js';
 import { icon } from './icons.js';
 import {
+  renderArtifactsPopover,
   renderCommandPalette,
   renderComposioGuideModal,
   renderComposerPermsButton,
@@ -145,6 +146,21 @@ function drawWorkspace() {
   const permsMenu = $('#composerPermsMenu');
   if (permsMenu && !permsMenu.hidden) {
     permsMenu.innerHTML = renderComposerPermsMenu(state);
+  }
+
+  const artBtn = $('#btnHeaderArtifacts');
+  const artPop = $('#artifactsPopover');
+  if (artBtn) {
+    const roomArts = (state.artifacts || []).filter(
+      (a) => a.room_type === activeRoom.type && a.room_id === activeRoom.id
+    );
+    const totalArts = roomArts.length || (state.artifacts || []).length;
+    artBtn.hidden = totalArts === 0;
+    const cntEl = $('#headerArtCount');
+    if (cntEl) cntEl.textContent = String(totalArts);
+    if (artPop && !artPop.hidden) {
+      artPop.innerHTML = renderArtifactsPopover(state, activeRoom, false);
+    }
   }
 
   $('#chatStream').innerHTML = renderMessages(messages, state, activeRoom);
@@ -1128,6 +1144,24 @@ document.addEventListener('click', async (e) => {
     toast('Authorization prompt copied — paste in Muse to tap Pay');
     window.open(museUrl, '_blank', 'noopener');
     return;
+  }
+
+  if (e.target.closest('#btnHeaderArtifacts')) {
+    const pop = $('#artifactsPopover');
+    if (pop) {
+      pop.hidden = !pop.hidden;
+      if (!pop.hidden) pop.innerHTML = renderArtifactsPopover(state, activeRoom, false);
+    }
+    return;
+  }
+  if (e.target.closest('#btnSeeAllArtifacts')) {
+    const pop = $('#artifactsPopover');
+    if (pop) pop.innerHTML = renderArtifactsPopover(state, activeRoom, true);
+    return;
+  }
+  if (!e.target.closest('.artifacts-menu-wrap')) {
+    const pop = $('#artifactsPopover');
+    if (pop && !pop.hidden) pop.hidden = true;
   }
 
   if (e.target.closest('#btnComposioHelp')) {
