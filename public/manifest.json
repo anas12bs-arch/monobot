@@ -1,0 +1,17 @@
+{
+  "name": "Monobot",
+  "short_name": "Monobot",
+  "description": "Open-source, self-hostable AI agent headquarters for your team of bots, Muse, and SSH servers.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#18181b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

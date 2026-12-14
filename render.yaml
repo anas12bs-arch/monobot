@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: monobot
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: MONOBOT_HOST
+        value: "0.0.0.0"
+      - key: MONOBOT_PORT
+        value: "8787"
+      - key: MONOBOT_DATA
+        value: "/data"
+    # Note: Attach a persistent disk on /data in Render dashboard if upgrading to a paid plan.

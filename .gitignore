@@ -1,0 +1,32 @@
+# Runtime data & secrets (never commit)
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.env
+*.sha
+*.key
+*.pem
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs / temp
+*.log
+tmp/
+
+# Personal deployment overrides & local sandboxes
+deploy/techimpacto-worker/
+.wrangler/
+media/
+scripts/

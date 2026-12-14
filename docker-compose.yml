@@ -1,0 +1,23 @@
+services:
+  monobot:
+    build: .
+    container_name: monobot
+    restart: unless-stopped
+    ports:
+      - "${MONOBOT_PORT:-8787}:8787"
+    environment:
+      MONOBOT_HOST: "0.0.0.0"
+      MONOBOT_PORT: "8787"
+      MONOBOT_DATA: "/data"
+      MONOBOT_PUBLIC_URL: "${MONOBOT_PUBLIC_URL:-}"
+      MONOBOT_ORIGINS: "${MONOBOT_ORIGINS:-}"
+      MONOBOT_LLM_BASE_URL: "${MONOBOT_LLM_BASE_URL:-}"
+      MONOBOT_LLM_API_KEY: "${MONOBOT_LLM_API_KEY:-}"
+      MONOBOT_LLM_MODEL: "${MONOBOT_LLM_MODEL:-}"
+    volumes:
+      - monobot-data:/data
+      # Optional: mount your SSH keys read-only to manage remote servers
+      # - ${HOME}/.ssh:/root/.ssh:ro
+
+volumes:
+  monobot-data:

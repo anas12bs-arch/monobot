@@ -1,0 +1,112 @@
+/* Monobot Design Tokens — Grok Bot Light & Dark Visual Parity */
+
+:root,
+[data-theme="light"] {
+  --bg-canvas: #ffffff;
+  --bg-sidebar: #f9f9fb;
+  --bg-card: #f2f2f4;
+  --bg-card-hover: #ebedf0;
+  --bg-active: #e8e8ec;
+  --bg-input: #ffffff;
+  --bg-pill-header: rgba(255, 255, 255, 0.88);
+  --bg-user-bubble: #111111;
+  --fg-user-bubble: #ffffff;
+  --bg-btn-primary: #111111;
+  --fg-btn-primary: #ffffff;
+  --bg-btn-secondary: #ececef;
+  --fg-btn-secondary: #111111;
+
+  --border: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.14);
+
+  --text-primary: #111111;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
+
+  --accent-blue: #2563eb;
+  --accent-amber: #f59e0b;
+  --accent-green: #16a34a;
+  --accent-red: #ef4444;
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 18px 60px rgba(0, 0, 0, 0.18);
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-pill: 9999px;
+
+  --sidebar-w: 244px;
+  --sidebar-rail-w: 64px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #0b0c0f;
+  --bg-sidebar: #111318;
+  --bg-card: #171920;
+  --bg-card-hover: #1f222b;
+  --bg-active: #262a36;
+  --bg-input: #14161c;
+  --bg-pill-header: rgba(24, 26, 32, 0.90);
+  --bg-user-bubble: #262a34;
+  --fg-user-bubble: #ffffff;
+  --bg-btn-primary: #ffffff;
+  --fg-btn-primary: #0b0c0f;
+  --bg-btn-secondary: #22252e;
+  --fg-btn-secondary: #f5f7fa;
+
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  --text-primary: #f5f7fa;
+  --text-secondary: #c1c8d4;
+  --text-muted: #8f99a8;
+
+  --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 32px rgba(0, 0, 0, 0.50);
+  --shadow-lg: 0 20px 64px rgba(0, 0, 0, 0.65);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font);
+  font-size: 14.5px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+button, input, textarea, select {
+  font-family: inherit;
+  color: inherit;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  background: var(--bg-active);
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+pre {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  padding: 12px;
+  border-radius: 12px;
+  overflow-x: auto;
+  margin: 8px 0;
+}
+
+pre code { background: none; padding: 0; }
+[hidden] { display: none !important; }
