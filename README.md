@@ -6,9 +6,9 @@
 **Abundant tokens · Grok-Bot-grade visual UX · 3-layer per-bot Read/Write firewall · 1,500+ 1-click OAuth apps · Mobile PWA with Web Push**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Monobot CI](https://github.com/anas12bs-arch/monobot/actions/workflows/ci.yml/badge.svg)](https://github.com/anas12bs-arch/monobot/actions/workflows/ci.yml)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB.svg)](requirements.txt)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI%20%2B%20SQLite-009688.svg)](monobot/server.py)
-[![Tests](https://img.shields.io/badge/Tests-40%2F40%20Passing-16a34a.svg)](tests/)
 [![Deploy](https://img.shields.io/badge/Deploy-Fly.io%20%7C%20Docker-8b5cf6.svg)](fly.toml)
 
 <br/>
@@ -23,19 +23,21 @@
 
 Grok Bot popularized the **multi-agent office UX**, but its top individual plan (**$200/mo Ultra**) shares a weekly usage pool across Grok and Cursor where power users report hitting limits within days. On the other hand, **Muse** offers massive weekly token allowances (**up to 100M/wk free** per Meta's launch statement, **500M/wk at $20/mo**, and **3B/wk at $100/mo** — half the price), but lacks a multi-bot visual workspace, per-bot permission boundaries, and an installable mobile office.
 
-**Monobot fuses the best of both worlds — 100% free, self-hosted, and MIT open-source:**
+**Monobot fuses the best of both worlds — 100% free, self-hosted, and MIT open-source** *(pricing & limits verified `2026-12-14`; full sources in [`docs/pricing-sources.md`](docs/pricing-sources.md))*:
 
-| Feature | Grok Bot Ultra | Muse + Monobot |
-| :--- | :--- | :--- |
-| **Monthly Cost** | $200 / month | Free tier to start · **$100 / month** (Maximum) |
-| **Weekly Tokens** | Shared weekly pool (unpublished cap) | Up to 100M/wk free · 500M ($20) · **3B ($100)** |
-| **Visual Multi-Agent Office** | Proprietary | **100% Open-Source** (Dark & Light modes, Split Canvas) |
-| **Per-Bot Read/Write Firewall** | — | **Deterministic 3-layer firewall** (`403 Read-only` at 0 tokens) |
-| **1-Click OAuth Apps** | Limited | **1,500+ apps** via Composio (`Ask / Allow` per app) |
-| **Mobile & Push Alerts** | Native app | **Installable PWA + VAPID Web Push** (0€ Apple license) |
-| **Data & Self-Hosting** | Closed cloud | **Yours** (Fly.io 24/7, Docker, or local Mac/Linux) |
-
-> Full citations and pricing logs are documented transparently in [`docs/pricing-sources.md`](docs/pricing-sources.md).
+| Capability | Grok Bot Ultra ($200/mo) | Muse + Monobot |
+| :--- | :---: | :---: |
+| **Starting Price** | $200 / month | ✅ **Free tier** (`$100/mo` Maximum) |
+| **Weekly Token Allowance** | Shared pool (unpublished cap) | ✅ **Up to 100M/wk free · 500M ($20) · 3B ($100)** |
+| **Chief of Staff & Multi-Bot Dream Teams** | ✅ | ✅ Parallel delegation (`working → done`) |
+| **Bot Marketplace & Grok URL Cloner** | ✅ | ✅ Import any `grok.com/marketplace/bots/...` URL |
+| **Split Canvas (`.md`, Images, Video, Audio)** | ✅ | ✅ + In-chat **`Artifacts`** quick-access popover |
+| **3-Layer Per-Bot Read/Write Firewall** | — | ✅ **`Chat × Connector × Bot`** (`403` at 0 tokens) |
+| **1-Click OAuth App Directory** | Limited | ✅ **1,500+ apps** via Composio (`Ask / Allow` per app) |
+| **Scheduled Routines & Quiet Hours** | ✅ | ✅ Daily / hourly routines + Do Not Disturb |
+| **Dark & Light Modes** | ✅ | ✅ Instant 0ms switching |
+| **Mobile App + Native Push Alerts** | Native app | ✅ **Installable PWA + VAPID Web Push** (0€ Apple fee) |
+| **Self-Hosted 24/7 & Open-Source (MIT)** | ❌ Closed | ✅ **Fly.io (`fly launch`), Docker, or Local** |
 
 ---
 

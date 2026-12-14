@@ -211,6 +211,23 @@ async function uploadFiles(fileList) {
       toast(`Skipped ${file.name} (must be 1B–25MB)`);
       continue;
     }
+    const isImg = file.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|avif)$/i.test(file.name || '');
+    const isVid = file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(file.name || '');
+    const previewUrl = (isImg || isVid) ? URL.createObjectURL(file) : null;
+    const tempId = `tmp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const entry = {
+      id: tempId,
+      filename: file.name,
+      mime: file.type || 'application/octet-stream',
+      size: file.size,
+      previewUrl,
+      isVideo: isVid,
+      isImage: isImg,
+      uploading: true,
+    };
+    pendingFiles.push(entry);
+    drawFileTray();
+
     const fd = new FormData();
     fd.append('file', file);
     fd.append('room_type', activeRoom.type);
@@ -218,13 +235,14 @@ async function uploadFiles(fileList) {
     try {
       const res = await fetch('/api/files', { method: 'POST', credentials: 'same-origin', body: fd });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
-      const isImg = file.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|avif)$/i.test(file.name || '');
-      const isVid = file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(file.name || '');
-      const previewUrl = (isImg || isVid) ? URL.createObjectURL(file) : null;
-      pendingFiles.push({ ...data, previewUrl, isVideo: isVid, isImage: isImg });
+      if (!res.ok) throw new Error(data.error || data.detail || `Upload failed (${res.status})`);
+      Object.assign(entry, data, { uploading: false });
       drawFileTray();
     } catch (err) {
+      const idx = pendingFiles.indexOf(entry);
+      if (idx >= 0) pendingFiles.splice(idx, 1);
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      drawFileTray();
       toast(err.message || 'Upload failed');
     }
   }

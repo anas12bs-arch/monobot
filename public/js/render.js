@@ -638,7 +638,7 @@ export function renderFileTray(files) {
         ${thumb}
         <div class="fc-meta">
           <span class="fc-name">${esc(f.filename)}</span>
-          <span class="fc-size">${formatBytes(f.size)}</span>
+          <span class="fc-size">${f.uploading ? 'Uploading...' : formatBytes(f.size)}</span>
         </div>
         <button type="button" class="icon-btn" style="width:24px;height:24px" data-remove-file="${esc(f.id)}" title="Remove">${icon('close', 13)}</button>
       </div>`;
@@ -1201,7 +1201,7 @@ function renderConnectorsPane(state, catalogData = null, catalogCat = 'All', cat
           <div style="display:flex;align-items:center;gap:8px">
             <span class="status-dot online" style="margin:0"></span>
             <span style="font-weight:600;font-size:13.5px;color:var(--accent-green)">1-Click OAuth Active</span>
-            <span style="font-size:12.5px;color:var(--text-muted)">(${esc(state.oauth_hub.hint || 'linked')} · ${catalogData?.total || '1,500+'} apps)</span>
+            <span style="font-size:12.5px;color:var(--text-muted)">(${esc(state.oauth_hub.hint || 'linked')} · 1,500+ OAuth apps)</span>
           </div>
           <div style="display:flex;gap:8px;align-items:center">
             <button type="button" class="icon-btn" id="btnComposioHelp" title="How to get your Composio API key (10s video)" aria-label="Composio API Key Tutorial">${icon('help', 15)}</button>
@@ -1255,7 +1255,7 @@ function renderConnectorsPane(state, catalogData = null, catalogCat = 'All', cat
   return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px">
       <div>
         <h2>Connectors</h2>
-        <p class="settings-lead" style="margin-bottom:0">Search &amp; connect ${catalogData?.total ? `${catalogData.total}+` : '1,500+'} OAuth apps in 1 click. Governed by <strong>Chat × Connector × Bot Read/Write</strong>.</p>
+        <p class="settings-lead" style="margin-bottom:0">Search &amp; connect 1,500+ OAuth apps in 1 click. Governed by <strong>Chat × Connector × Bot Read/Write</strong>.</p>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
         <button type="button" class="perms-bulk-btn" data-policy-all="ask">${icon('lock', 11)}<span>All Ask</span></button>
