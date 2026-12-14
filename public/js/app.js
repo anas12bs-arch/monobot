@@ -5,6 +5,7 @@ import { avatarHtml } from './avatar.js';
 import { icon } from './icons.js';
 import {
   renderArtifactsPopover,
+  renderCatalogCards,
   renderCommandPalette,
   renderComposioGuideModal,
   renderComposerPermsButton,
@@ -133,7 +134,19 @@ function drawWorkspace() {
     $('#workingLine').hidden = !working;
     if (working) {
       $('#workingAvatar').innerHTML = avatarHtml(ent, 18, false);
-      $('#workingText').textContent = ent.status_text || 'Working...';
+      const stTxt = ent.status_text || 'Working...';
+      const pollAge = state.muse?.poll_age_seconds;
+      const museOnline = pollAge !== null && pollAge !== undefined && pollAge <= 40;
+      const elapsedSec = ent.updated_at ? Math.max(0, Math.floor((Date.now() - Date.parse(ent.updated_at)) / 1000)) : 0;
+      if (stTxt.startsWith('Muse is thinking') || stTxt.startsWith('Delegating')) {
+        $('#workingText').textContent = elapsedSec >= 3 ? `${stTxt} (${elapsedSec}s)` : stTxt;
+      } else if (stTxt === 'Waiting for Muse...') {
+        $('#workingText').textContent = museOnline
+          ? `Queued · Muse online (picking up${elapsedSec >= 3 ? ` · ${elapsedSec}s` : '...'})`
+          : 'Muse trigger offline — check monobot-signal-sync in muse.ai';
+      } else {
+        $('#workingText').textContent = stTxt;
+      }
     }
   }
 
@@ -543,6 +556,8 @@ $('#btnComposerPlus').addEventListener('click', (e) => {
 });
 
 $('#btnSearch').addEventListener('click', () => {
+  const sb = $('#sidebar');
+  if (sb.classList.contains('collapsed')) sb.classList.remove('collapsed');
   const wrap = $('#searchWrap');
   wrap.hidden = !wrap.hidden;
   if (!wrap.hidden) $('#searchInput').focus();
@@ -550,7 +565,10 @@ $('#btnSearch').addEventListener('click', () => {
 
 $('#searchInput').addEventListener('input', (e) => {
   searchQuery = e.target.value;
-  drawWorkspace();
+  if (!state) return;
+  const { pinnedHtml, sectionsHtml } = renderSidebar(state, activeRoom, searchQuery);
+  $('#pinnedGrid').innerHTML = pinnedHtml;
+  $('#sidebarSections').innerHTML = sectionsHtml;
 });
 
 $('#btnCollapseSide').addEventListener('click', () => {
@@ -651,6 +669,17 @@ document.addEventListener('contextmenu', (e) => {
 document.addEventListener('click', async (e) => {
   if (!e.target.closest('#contextMenu')) hideContextMenu();
   if (!e.target.closest('#composerMenu') && !e.target.closest('#btnComposerPlus')) $('#composerMenu').hidden = true;
+  if (!e.target.closest('.artifacts-menu-wrap')) {
+    const pop = $('#artifactsPopover');
+    if (pop && !pop.hidden) pop.hidden = true;
+  }
+  if (!e.target.closest('.composer-perms-wrap')) {
+    const menu = $('#composerPermsMenu');
+    if (menu && !menu.hidden) {
+      menu.hidden = true;
+      $('#btnComposerPerms')?.setAttribute('aria-expanded', 'false');
+    }
+  }
 
   if (e.target.closest('[data-close-modal]')) { closeModal(); return; }
   if (e.target.closest('#btnCloseInspector')) { $('#inspector').hidden = true; return; }
@@ -804,14 +833,30 @@ document.addEventListener('click', async (e) => {
   }
 
   const openRoomBtn = e.target.closest('[data-open-type]');
-  if (openRoomBtn) { await openRoom(openRoomBtn.dataset.openType, openRoomBtn.dataset.openId); return; }
+  if (openRoomBtn) {
+    try {
+      await openRoom(openRoomBtn.dataset.openType, openRoomBtn.dataset.openId);
+    } catch (err) {
+      toast(err.message || 'Could not open chat');
+    }
+    return;
+  }
 
   const secBtn = e.target.closest('[data-toggle-section]');
   if (secBtn) {
     const sec = state.sections.find((s) => s.id === secBtn.dataset.toggleSection);
     if (sec) {
-      await api(`/api/sections/${sec.id}`, { method: 'PATCH', body: { collapsed: !sec.collapsed } });
-      await refreshState(false);
+      const nextCollapsed = !sec.collapsed;
+      sec.collapsed = nextCollapsed;
+      drawWorkspace();
+      try {
+        await api(`/api/sections/${sec.id}`, { method: 'PATCH', body: { collapsed: nextCollapsed } });
+        await refreshState(false);
+      } catch (err) {
+        sec.collapsed = !nextCollapsed;
+        drawWorkspace();
+        toast(err.message || 'Could not update section');
+      }
     }
     return;
   }
@@ -862,10 +907,15 @@ document.addEventListener('click', async (e) => {
   // Open artifact OR media in Right-Side Split Canvas!
   const artBtn = e.target.closest('[data-open-artifact]');
   if (artBtn) {
-    const art = await api(`/api/artifacts/${artBtn.dataset.openArtifact}`);
-    closeModal();
-    openSplitCanvas({ kind: 'artifact', ...art });
-    drawWorkspace();
+    if ($('#artifactsPopover')) $('#artifactsPopover').hidden = true;
+    try {
+      const art = await api(`/api/artifacts/${artBtn.dataset.openArtifact}`);
+      closeModal();
+      openSplitCanvas({ kind: 'artifact', ...art });
+      drawWorkspace();
+    } catch (err) {
+      toast(err.message || 'Could not open artifact');
+    }
     return;
   }
 
@@ -1688,25 +1738,9 @@ document.addEventListener('input', (e) => {
     catSearchTimer = setTimeout(async () => {
       try {
         cachedCatalog = await api(`/api/oauth/catalog?q=${encodeURIComponent(catalogQuery)}&category=${encodeURIComponent(catalogCat)}`);
-        const grid = document.querySelector('.appstore-grid');
+        const grid = $('#catalogGrid');
         if (grid) {
-          const connectedSlugs = new Set((state.connectors || []).filter((c) => c.status === 'connected').map((c) => c.id));
-          const hubActive = Boolean(state.oauth_hub?.configured);
-          grid.innerHTML = (cachedCatalog?.items || []).map((app) => {
-            const normId = app.slug === 'googlecalendar' ? 'gcal' : app.slug;
-            const isConn = connectedSlugs.has(normId) || connectedSlugs.has(app.slug);
-            return `<div class="appstore-card">
-              <div class="appstore-card-top">
-                <span class="brand-logo-box sm"><img class="appstore-logo" src="${app.logo || `https://logos.composio.dev/api/${app.slug}`}" alt="${app.name}" loading="lazy" onerror="this.style.display='none'"></span>
-                <div style="min-width:0;flex:1">
-                  <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${app.name}</div>
-                  <div style="font-size:11px;color:var(--text-muted)">${app.category}</div>
-                </div>
-                ${isConn ? `<span class="delegation-pill done" style="font-size:11px">Connected</span>` : `<button type="button" class="${hubActive ? 'btn-primary' : 'btn-secondary'}" style="padding:4px 10px;font-size:11.5px" data-oauth-connect="${app.slug}">Connect →</button>`}
-              </div>
-              <div class="appstore-desc">${app.description}</div>
-            </div>`;
-          }).join('') || '<p style="font-size:12.5px;color:var(--text-muted)">No apps match your search.</p>';
+          grid.innerHTML = renderCatalogCards(cachedCatalog?.items || [], state) || '<p style="font-size:12.5px;color:var(--text-muted)">No apps match your search.</p>';
         }
       } catch { /* ignore transient search errors */ }
     }, 180);

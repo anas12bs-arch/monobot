@@ -404,6 +404,11 @@ def _atomic_claim_next(db: Database, owner: str, claim_ttl: int) -> dict[str, An
             "INSERT INTO receipts (id, inbox_id, run_ref, message_id, status, detail, created_at) VALUES (?, ?, ?, NULL, 'claimed', ?, ?)",
             (new_id("rcp"), iid, owner, f"Claimed atomically by {owner}", now_iso()),
         )
+        if row["room_type"] == "bot":
+            c.execute(
+                "UPDATE bots SET status = 'working', status_text = 'Muse is thinking...', updated_at = ? WHERE id = ?",
+                (now_iso(), row["agent_id"]),
+            )
         bot_row = c.execute(
             "SELECT id, name, role, goal, description, instructions, memory, color, shape, kind, permissions FROM bots WHERE id = ?",
             (row["agent_id"],),

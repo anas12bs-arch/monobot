@@ -1154,6 +1154,31 @@ export function renderComposerPermsMenu(state) {
     </div>`;
 }
 
+export function renderCatalogCards(items, state) {
+  const connectedSlugs = new Set((state.connectors || []).filter((c) => c.status === 'connected').map((c) => c.id));
+  return (items || [])
+    .map((app) => {
+      const normId = app.slug === 'googlecalendar' ? 'gcal' : app.slug;
+      const isConn = connectedSlugs.has(normId) || connectedSlugs.has(app.slug);
+      return `<div class="appstore-card">
+        <div class="appstore-card-top">
+          <span class="brand-logo-box"><img class="appstore-logo" src="${esc(app.logo || `https://logos.composio.dev/api/${app.slug}`)}" alt="${esc(app.name)}" loading="lazy" onerror="this.style.display='none'"></span>
+          <div style="min-width:0;flex:1">
+            <div style="font-weight:600;font-size:14px;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(app.name)}</div>
+            <div class="appstore-desc">${esc(app.description)}</div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px">Connector · ${esc(app.category)}</div>
+          </div>
+        </div>
+        ${
+          isConn
+            ? `<span class="delegation-pill done" style="font-size:11.5px;padding:4px 10px">${icon('check', 11)} Connected</span>`
+            : `<button type="button" class="conn-plus-btn" data-oauth-connect="${esc(app.slug)}" title="Connect ${esc(app.name)} with OAuth" aria-label="Connect ${esc(app.name)}">${icon('plus', 16)}</button>`
+        }
+      </div>`;
+    })
+    .join('');
+}
+
 function renderConnectorsPane(state, catalogData = null, catalogCat = 'All', catalogQuery = '') {
   const hubActive = Boolean(state.oauth_hub?.configured);
   const connectedBuiltIns = (state.connectors || []).filter(
@@ -1229,28 +1254,7 @@ function renderConnectorsPane(state, catalogData = null, catalogCat = 'All', cat
   const catPills = cats
     .map((ct) => `<button type="button" class="cat-pill ${catalogCat === ct ? 'active' : ''}" data-cat-filter="${esc(ct)}">${esc(ct)}</button>`)
     .join('');
-  const connectedSlugs = new Set((state.connectors || []).filter((c) => c.status === 'connected').map((c) => c.id));
-  const catalogItems = (catalogData?.items || [])
-    .map((app) => {
-      const normId = app.slug === 'googlecalendar' ? 'gcal' : app.slug;
-      const isConn = connectedSlugs.has(normId) || connectedSlugs.has(app.slug);
-      return `<div class="appstore-card">
-        <div class="appstore-card-top">
-          <span class="brand-logo-box"><img class="appstore-logo" src="${esc(app.logo || `https://logos.composio.dev/api/${app.slug}`)}" alt="${esc(app.name)}" loading="lazy" onerror="this.style.display='none'"></span>
-          <div style="min-width:0;flex:1">
-            <div style="font-weight:600;font-size:14px;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(app.name)}</div>
-            <div class="appstore-desc">${esc(app.description)}</div>
-            <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px">Connector · ${esc(app.category)}</div>
-          </div>
-        </div>
-        ${
-          isConn
-            ? `<span class="delegation-pill done" style="font-size:11.5px;padding:4px 10px">${icon('check', 11)} Connected</span>`
-            : `<button type="button" class="conn-plus-btn" data-oauth-connect="${esc(app.slug)}" title="Connect ${esc(app.name)} with OAuth" aria-label="Connect ${esc(app.name)}">${icon('plus', 16)}</button>`
-        }
-      </div>`;
-    })
-    .join('');
+  const catalogItems = renderCatalogCards(catalogData?.items || [], state);
 
   return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px">
       <div>
@@ -1275,8 +1279,8 @@ function renderConnectorsPane(state, catalogData = null, catalogCat = 'All', cat
            <div class="appstore-grid" style="margin-bottom:14px">${connectedRows}</div>`
         : ''
     }
-    <div class="conn-sec-head"><span>${catalogData?.source === 'composio_live' ? `Most used &amp; Directory (${catalogData.total}+)` : 'Directory · 1,500+ Connectors'}</span><span style="font-weight:500;color:var(--text-muted)">Click + for 1-click OAuth</span></div>
-    <div class="appstore-grid">${catalogItems || '<p style="font-size:13px;color:var(--text-muted)">No apps match your search.</p>'}</div>
+    <div class="conn-sec-head"><span>${catalogData?.source === 'composio_live' ? 'Most used &amp; Directory (1,500+)' : 'Directory · 1,500+ Connectors'}</span><span style="font-weight:500;color:var(--text-muted)">Click + for 1-click OAuth</span></div>
+    <div class="appstore-grid" id="catalogGrid">${catalogItems || '<p style="font-size:13px;color:var(--text-muted)">No apps match your search.</p>'}</div>
     <div class="card-box" style="margin-top:14px">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
         <div style="flex:1;min-width:240px">
@@ -1293,47 +1297,55 @@ function renderConnectorsPane(state, catalogData = null, catalogCat = 'All', cat
         </div>
       </div>
     </div>
-    <h3 style="margin:18px 0 6px;font-size:15px">Custom MCP &amp; External APIs</h3>
-    <p class="settings-lead" style="margin-bottom:10px">Plug in remote MCP servers, REST APIs, or webhooks for developers. Auth headers are stored locally and never exposed to chat.</p>
-    ${customList}
-    <form id="addCustomConnectorForm" class="card-box">
-      <div class="row-grid">
-        <div class="field"><label>Name</label><input name="name" placeholder="e.g. Linear MCP" required></div>
-        <div class="field"><label>Type</label><select name="kind"><option value="mcp">MCP Server</option><option value="api">REST API</option><option value="webhook">Webhook</option></select></div>
+    <details class="card-box" style="margin-top:14px">
+      <summary style="cursor:pointer;font-weight:700;font-size:14px;list-style:none;display:flex;align-items:center;justify-content:space-between">
+        <span>Advanced · Custom MCP Servers &amp; Inbound Webhooks</span>
+        <span style="font-size:12px;font-weight:500;color:var(--text-muted)">Developer tools</span>
+      </summary>
+      <div style="margin-top:14px">
+        <h3 style="margin:0 0 6px;font-size:14.5px">Custom MCP &amp; External APIs</h3>
+        <p class="settings-lead" style="margin-bottom:10px">Plug in remote MCP servers, REST APIs, or webhooks for developers. Auth headers are stored locally and never exposed to chat.</p>
+        ${customList}
+        <form id="addCustomConnectorForm" class="card-box" autocomplete="off">
+          <div class="row-grid">
+            <div class="field"><label>Name</label><input name="name" autocomplete="off" placeholder="e.g. Linear MCP" required></div>
+            <div class="field"><label>Type</label><select name="kind"><option value="mcp">MCP Server</option><option value="api">REST API</option><option value="webhook">Webhook</option></select></div>
+          </div>
+          <div class="field"><label>Public HTTPS URL</label><input name="url" type="url" autocomplete="off" placeholder="https://mcp.example.com/sse" required></div>
+          <div class="row-grid">
+            <div class="field"><label>Auth Header (optional)</label><input name="auth_header" type="password" autocomplete="new-password" placeholder="Bearer ..."></div>
+            <div class="field"><label>Default Policy</label><select name="policy"><option value="ask">Ask before running</option><option value="allow">Allow</option><option value="block">Block</option></select></div>
+          </div>
+          <button type="submit" class="btn-primary">Add Custom Connector</button>
+        </form>
+        <h3 style="margin:18px 0 6px;font-size:14.5px">Inbound Webhooks (GitHub / Stripe / n8n)</h3>
+        <p class="settings-lead" style="margin-bottom:10px">Trigger any bot instantly when external apps fire HTTP POST events with <code>X-Webhook-Secret</code>.</p>
+        ${
+          (state.webhooks || []).length
+            ? (state.webhooks || [])
+                .map((w) => {
+                  const botName = state.bots.find((b) => b.id === w.bot_id)?.name || w.bot_id;
+                  return `<div class="card-box" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+                    <div style="min-width:0">
+                      <div style="font-weight:600;font-size:13px">${esc(w.name)} · <span style="color:var(--text-muted)">${esc(botName)}</span></div>
+                      <div style="font-size:11.5px;color:var(--text-muted)"><code>/api/hooks/${esc(w.id)}</code> · Secret: <code>${esc(w.secret_preview)}</code> · Triggers: ${w.trigger_count || 0}</div>
+                    </div>
+                    <button type="button" class="btn-secondary" data-delete-webhook="${esc(w.id)}">Delete</button>
+                  </div>`;
+                })
+                .join('')
+            : '<p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px">No inbound webhooks created yet.</p>'
+        }
+        <div id="newWebhookResult" class="card-box" hidden style="border-color:var(--accent-green)"></div>
+        <form id="addWebhookForm" class="card-box" autocomplete="off">
+          <div class="row-grid" style="margin-bottom:8px">
+            <div class="field"><label>Webhook Name</label><input name="name" autocomplete="off" placeholder="e.g. GitHub PR Alerts" required></div>
+            <div class="field"><label>Target Bot</label><select name="bot_id">${state.bots.filter((b) => !b.ephemeral).map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select></div>
+          </div>
+          <button type="submit" class="btn-primary">Create Webhook</button>
+        </form>
       </div>
-      <div class="field"><label>Public HTTPS URL</label><input name="url" type="url" placeholder="https://mcp.example.com/sse" required></div>
-      <div class="row-grid">
-        <div class="field"><label>Auth Header (optional)</label><input name="auth_header" type="password" placeholder="Bearer ..."></div>
-        <div class="field"><label>Default Policy</label><select name="policy"><option value="ask">Ask before running</option><option value="allow">Allow</option><option value="block">Block</option></select></div>
-      </div>
-      <button type="submit" class="btn-primary">Add Custom Connector</button>
-    </form>
-    <h3 style="margin:18px 0 6px;font-size:15px">Inbound Webhooks (GitHub / Stripe / n8n)</h3>
-    <p class="settings-lead" style="margin-bottom:10px">Trigger any bot instantly when external apps fire HTTP POST events with <code>X-Webhook-Secret</code>.</p>
-    ${
-      (state.webhooks || []).length
-        ? (state.webhooks || [])
-            .map((w) => {
-              const botName = state.bots.find((b) => b.id === w.bot_id)?.name || w.bot_id;
-              return `<div class="card-box" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-                <div style="min-width:0">
-                  <div style="font-weight:600;font-size:13px">${esc(w.name)} · <span style="color:var(--text-muted)">${esc(botName)}</span></div>
-                  <div style="font-size:11.5px;color:var(--text-muted)"><code>/api/hooks/${esc(w.id)}</code> · Secret: <code>${esc(w.secret_preview)}</code> · Triggers: ${w.trigger_count || 0}</div>
-                </div>
-                <button type="button" class="btn-secondary" data-delete-webhook="${esc(w.id)}">Delete</button>
-              </div>`;
-            })
-            .join('')
-        : '<p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px">No inbound webhooks created yet.</p>'
-    }
-    <div id="newWebhookResult" class="card-box" hidden style="border-color:var(--accent-green)"></div>
-    <form id="addWebhookForm" class="card-box">
-      <div class="row-grid" style="margin-bottom:8px">
-        <div class="field"><label>Webhook Name</label><input name="name" placeholder="e.g. GitHub PR Alerts" required></div>
-        <div class="field"><label>Target Bot</label><select name="bot_id">${state.bots.filter((b) => !b.ephemeral).map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select></div>
-      </div>
-      <button type="submit" class="btn-primary">Create Webhook</button>
-    </form>`;
+    </details>`;
 }
 
 function renderHostingPane(state) {
@@ -1545,7 +1557,7 @@ export function renderCommandPalette(state, query = '') {
     { kind: 'action', id: 'settings:connectors', label: 'Open Connectors & MCP', sub: 'Settings · Policies, Vault & Webhooks' },
     { kind: 'action', id: 'settings:general', label: 'Open Quiet Hours & Memory', sub: 'Settings · General' },
     { kind: 'action', id: 'pair', label: 'Pair Phone (QR)', sub: 'Install Mobile PWA' },
-  ].filter((it) => !q || it.label.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q));
+  ].filter((it) => !q || (it.label || '').toLowerCase().includes(q) || (it.sub || '').toLowerCase().includes(q));
 
   const rows = items.slice(0, 10).map((it, idx) => `<button type="button" class="card-box cmd-item" data-cmd-kind="${esc(it.kind)}" data-cmd-id="${esc(it.id)}" style="width:100%;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;padding:10px 12px${idx === 0 ? ';border-color:var(--border-strong)' : ''}">
     <span style="display:flex;align-items:center;gap:10px">
