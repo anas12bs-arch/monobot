@@ -265,14 +265,16 @@ def _auto_wrap_reply(c: Any, bot_id: str, body: str, meta: dict[str, Any], ts: s
         meta["artifact"] = art_meta
 
     low = body.lower()
-    wants_connect = any(w in low for w in ("conectar", "connect", "autoriz", "authorize", "no está conectado", "not connected", "falta", "missing"))
-    if wants_connect:
-        dis_rows = c.execute("SELECT id, name FROM connectors WHERE status != 'connected'").fetchall()
-        for r in dis_rows:
-            cid = r["id"]
-            cname = r["name"]
-            if cid in low or cname.lower() in low:
-                followups.append(("connector", {"connector_id": cid, "name": cname, "status": "disconnected", "url": "https://muse.ai/", "source": "muse"}))
+    dis_rows = c.execute("SELECT id, name FROM connectors WHERE status != 'connected'").fetchall()
+    for r in dis_rows:
+        cid = r["id"]
+        cname = r["name"].lower()
+        explicit = (
+            re.search(rf"\b(?:connect|conectar|authorize|autorizar|enable|habilitar)\s+(?:your\s+|tu\s+)?{re.escape(cname)}\b", low)
+            or re.search(rf"\b{re.escape(cname)}\b[^.\n]{{0,24}}\b(?:not connected|no está conectado|disconnected|missing|requires auth)\b", low)
+        )
+        if explicit:
+            followups.append(("connector", {"connector_id": cid, "name": r["name"], "status": "disconnected", "url": "https://muse.ai/", "source": "muse"}))
     if ("muse vault" in low or "tarjeta" in low) and any(w in low for w in ("compra", "vault", "autoriz", "aproba", "purchase", "card")):
         followups.append(("connector", {"connector_id": "muse_vault", "name": "Muse Vault (Payments)", "status": "disconnected", "url": "https://muse.ai/", "source": "muse"}))
     return followups

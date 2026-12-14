@@ -491,9 +491,12 @@ export function renderMessages(messages, state, activeRoom) {
         const status = conn ? conn.status : (meta.status || 'disconnected');
         const label = status === 'connected' ? `Connected${conn?.account_label ? ` · ${conn.account_label}` : ''}` : 'Not connected';
         const isVault = meta.connector_id === 'muse_vault';
-        const ctaText = status === 'connected' ? 'Manage' : (isVault ? 'Open Muse Vault →' : 'Connect in Muse →');
+        const ctaText = status === 'connected' ? 'Manage' : (isVault ? 'Open Muse Vault →' : 'Connect in Connectors →');
         const btnClass = status === 'connected' ? 'btn-secondary' : 'btn-primary';
         const logoHtml = brandLogo(isVault ? 'muse' : meta.connector_id, 20);
+        const actionEl = isVault
+          ? `<a class="${btnClass}" style="text-decoration:none" href="${esc(meta.url || 'https://muse.ai/')}" target="_blank" rel="noopener">${ctaText}</a>`
+          : `<button type="button" class="${btnClass}" data-open-connector="${esc(meta.connector_id || '')}">${ctaText}</button>`;
         return `<div class="msg-row bot">
           <div class="connector-card">
             <div class="connector-top">
@@ -504,7 +507,7 @@ export function renderMessages(messages, state, activeRoom) {
                   <div class="connector-status ${status === 'connected' ? 'connected' : ''}">${esc(label)}</div>
                 </div>
               </div>
-              <a class="${btnClass}" style="text-decoration:none" href="${esc(meta.url || 'https://muse.ai/')}" target="_blank" rel="noopener">${ctaText}</a>
+              ${actionEl}
             </div>
             <p class="connector-disclaimer">Authorized securely in Muse (muse.ai). Monobot never stores your passwords.</p>
           </div>
