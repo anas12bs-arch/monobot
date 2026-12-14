@@ -569,8 +569,9 @@ Connection details:
 - Auth header: `X-API-Key` (do NOT expect the key in chat — ask me for it via your secure credential form restricted strictly to `{base}`).
 - Always send `User-Agent: Monobot-Muse/1.0` on HTTP requests (including the trigger script) so reverse proxies / Cloudflare never challenge default `Python-urllib` user agents.
 
-Step 1 — Permanent Auto-Sync Trigger (create once, never ask the user again):
-- Create one permanent recurring trigger named `monobot-signal-sync` that polls public unauthenticated `GET {base}/api/signal/wait` every 5 seconds (24s long-poll; fallback `GET {base}/api/signal`) and fires automatically whenever `signal` / `nonce` changes.
+Step 1 — Permanent Dual-Trigger Auto-Sync (create once, never ask the user again):
+- Create one permanent fast-path hook named `monobot-signal-sync` that polls public unauthenticated `GET {base}/api/signal/wait` every 5 seconds (24s long-poll; fallback `GET {base}/api/signal`) and fires automatically whenever `signal` / `nonce` changes.
+- ALSO create a silent 5-minute backup cron named `monobot-inbox-safety-net` (`*/5 * * * *`) that calls `GET {base}/api/muse/inbox` and stays completely silent if empty, draining any stuck item via `next -> reply/team-reply -> ack` if the hook scheduler ever pauses.
 
 Step 2 — Automatic Execution Loop (runs on every trigger fire):
 1. Call `POST {base}/api/muse/next` with header `X-API-Key` and body `{{"owner": "<run-id>", "wait_seconds": 0}}` (fallback: `GET {base}/api/muse/inbox` + `POST {base}/api/muse/claim`).
@@ -639,6 +640,8 @@ def create_muse_router(db: Database, settings: Settings, muse_key_checker: Any) 
             sig = db.get_signal()
             left = deadline - time.monotonic()
             if not since_val or sig["nonce"] != since_val or left <= 0:
+                if db.get_setting("muse_connected") == "true" or muse_key_checker(req.headers.get("x-api-key", "")):
+                    db.set_setting("muse_last_poll", str(time.time()))
                 return {"signal": sig["nonce"], "nonce": sig["nonce"], "changed": sig["changed"]}
             await signal_bus.wait(min(left, 3.0))
 

@@ -136,14 +136,17 @@ function drawWorkspace() {
       $('#workingAvatar').innerHTML = avatarHtml(ent, 18, false);
       const stTxt = ent.status_text || 'Working...';
       const pollAge = state.muse?.poll_age_seconds;
-      const museOnline = pollAge !== null && pollAge !== undefined && pollAge <= 40;
+      const museOnline = pollAge !== null && pollAge !== undefined && pollAge <= 60;
+      const safetyNet = pollAge !== null && pollAge !== undefined && pollAge <= 360;
       const elapsedSec = ent.updated_at ? Math.max(0, Math.floor((Date.now() - Date.parse(ent.updated_at)) / 1000)) : 0;
       if (stTxt.startsWith('Muse is thinking') || stTxt.startsWith('Delegating')) {
         $('#workingText').textContent = elapsedSec >= 3 ? `${stTxt} (${elapsedSec}s)` : stTxt;
       } else if (stTxt === 'Waiting for Muse...') {
         $('#workingText').textContent = museOnline
           ? `Queued · Muse online (picking up${elapsedSec >= 3 ? ` · ${elapsedSec}s` : '...'})`
-          : 'Muse trigger offline — check monobot-signal-sync in muse.ai';
+          : safetyNet
+            ? `Queued · Muse safety net active (≤5m${elapsedSec >= 3 ? ` · ${elapsedSec}s` : ''})`
+            : 'Muse trigger paused (>6m) — check monobot-signal-sync in muse.ai';
       } else {
         $('#workingText').textContent = stTxt;
       }
