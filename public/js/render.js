@@ -520,17 +520,22 @@ export function renderMessages(messages, state, activeRoom) {
 
       const sentAttachments = (m.meta?.attachments || [])
         .map((f) => {
-          const url = `/api/files/${esc(f.id)}`;
+          const url = f.previewUrl || `/api/files/${esc(f.id)}`;
           const mime = f.mime || '';
-          const isVideo = mime.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(f.filename || '');
+          const isVideo = Boolean(f.isVideo) || mime.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(f.filename || '');
           const isAudio = mime.startsWith('audio/') || /\.(mp3|wav|ogg|m4a)$/i.test(f.filename || '');
-          const isImg = mime.startsWith('image/');
+          const isImg = Boolean(f.isImage) || mime.startsWith('image/') || /\.(png|jpe?g|gif|webp|avif)$/i.test(f.filename || '');
           const resolvedMime = isVideo ? 'video/mp4' : isAudio ? 'audio/mpeg' : mime;
           if (isImg) {
             return `<button type="button" style="border:none;background:none;padding:0;cursor:pointer" data-open-media="${esc(f.id)}" data-media-url="${url}" data-media-name="${esc(f.filename)}" data-media-mime="${esc(resolvedMime)}"><img class="sent-img" src="${url}" alt="${esc(f.filename)}"></button>`;
           }
-          const ico = isVideo ? icon('video', 15) : isAudio ? icon('music', 15) : icon('file', 15);
-          return `<button type="button" class="sent-file-link" style="border:none;cursor:pointer" data-open-media="${esc(f.id)}" data-media-url="${url}" data-media-name="${esc(f.filename)}" data-media-mime="${esc(resolvedMime)}">${ico}<span>${esc(f.filename)}</span><span style="opacity:.65">(${formatBytes(f.size)})</span></button>`;
+          if (isVideo) {
+            return `<div class="sent-video-wrap"><video class="sent-video" src="${url}" controls playsinline preload="metadata"></video><button type="button" class="sent-video-open" data-open-media="${esc(f.id)}" data-media-url="${url}" data-media-name="${esc(f.filename)}" data-media-mime="${esc(resolvedMime)}">${icon('external', 12)}<span>${esc(f.filename)}</span></button></div>`;
+          }
+          if (isAudio) {
+            return `<div class="sent-audio-wrap"><audio class="sent-audio" src="${url}" controls preload="metadata"></audio><div style="font-size:11px;color:var(--text-muted);margin-top:2px">${esc(f.filename)}</div></div>`;
+          }
+          return `<button type="button" class="sent-file-link" style="border:none;cursor:pointer" data-open-media="${esc(f.id)}" data-media-url="${url}" data-media-name="${esc(f.filename)}" data-media-mime="${esc(resolvedMime)}">${icon('file', 15)}<span>${esc(f.filename)}</span><span style="opacity:.65">(${formatBytes(f.size)})</span></button>`;
         })
         .join('');
       const attBlock = sentAttachments ? `<div class="sent-files">${sentAttachments}</div>` : '';
@@ -567,7 +572,8 @@ export function renderMessages(messages, state, activeRoom) {
 
       return `<div class="msg-row ${isUser ? 'user' : 'bot'}" data-msg-id="${esc(m.id)}">
         ${senderHeader}
-        <div class="bubble">${attBlock}${renderRichText(m.body, state.bots)}${handoffBlock}${artBlock}</div>
+        ${attBlock}
+        <div class="bubble">${renderRichText(m.body, state.bots)}${handoffBlock}${artBlock}</div>
         ${reactionsBlock}
         ${receiptBlock}
         <div class="msg-actions">
@@ -623,8 +629,10 @@ export function renderFileTray(files) {
   if (!files.length) return '';
   return files
     .map((f) => {
-      const thumb = f.previewUrl
-        ? `<img src="${esc(f.previewUrl)}" alt="">`
+      const thumb = f.previewUrl && f.isVideo
+        ? `<video class="fc-thumb" src="${esc(f.previewUrl)}" muted playsinline></video>`
+        : f.previewUrl
+        ? `<img class="fc-thumb" src="${esc(f.previewUrl)}" alt="">`
         : `<span class="fc-ico">${icon('file', 16)}</span>`;
       return `<div class="file-chip">
         ${thumb}

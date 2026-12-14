@@ -219,8 +219,10 @@ async function uploadFiles(fileList) {
       const res = await fetch('/api/files', { method: 'POST', credentials: 'same-origin', body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
-      const previewUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : null;
-      pendingFiles.push({ ...data, previewUrl });
+      const isImg = file.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|avif)$/i.test(file.name || '');
+      const isVid = file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(file.name || '');
+      const previewUrl = (isImg || isVid) ? URL.createObjectURL(file) : null;
+      pendingFiles.push({ ...data, previewUrl, isVideo: isVid, isImage: isImg });
       drawFileTray();
     } catch (err) {
       toast(err.message || 'Upload failed');
