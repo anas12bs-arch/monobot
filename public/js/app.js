@@ -567,8 +567,8 @@ $('#searchInput').addEventListener('input', (e) => {
   searchQuery = e.target.value;
   if (!state) return;
   const { pinnedHtml, sectionsHtml } = renderSidebar(state, activeRoom, searchQuery);
-  $('#pinnedGrid').innerHTML = pinnedHtml;
-  $('#sidebarSections').innerHTML = sectionsHtml;
+  $('#pinnedArea').innerHTML = pinnedHtml;
+  $('#sectionsArea').innerHTML = sectionsHtml;
 });
 
 $('#btnCollapseSide').addEventListener('click', () => {
