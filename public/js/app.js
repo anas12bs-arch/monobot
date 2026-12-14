@@ -1164,6 +1164,13 @@ document.addEventListener('click', async (e) => {
     if (pop && !pop.hidden) pop.hidden = true;
   }
 
+  if (e.target.closest('#btnRevokeOtherSessions')) {
+    await api('/api/auth/sessions/revoke-others', { method: 'POST' });
+    toast('Signed out all other devices');
+    await openSettings('general');
+    return;
+  }
+
   if (e.target.closest('#btnComposioHelp')) {
     openModal(renderComposioGuideModal());
     return;

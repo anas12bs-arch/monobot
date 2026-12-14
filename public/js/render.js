@@ -918,16 +918,27 @@ export function renderSettingsShell(state, tab = 'general', museInfo = null, mar
 
 function renderGeneralPane(state, sessions) {
   const theme = state.settings.theme || 'light';
-  const sessHtml = sessions.length
-    ? sessions
+  const sortedSess = [...sessions].sort((a, b) => Number(Boolean(b.is_current)) - Number(Boolean(a.is_current)));
+  const fmtDate = (iso) => {
+    try {
+      return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    } catch { return iso; }
+  };
+  const sessHtml = sortedSess.length
+    ? sortedSess
+        .slice(0, 5)
         .map(
-          (s) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-top:1px solid var(--border)">
-            <div style="font-size:12.5px"><strong>${esc(s.device)}</strong> ${s.is_current ? '<span style="color:var(--accent-green)">(This device)</span>' : ''}<div style="font-size:11px;color:var(--text-muted)">${esc(s.created_at)}</div></div>
+          (s) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--border)">
+            <div style="font-size:13px">
+              <strong>${esc(s.device === 'owner' ? 'Web Browser' : s.device)}</strong>
+              ${s.is_current ? '<span style="color:var(--accent-green);font-size:12px;margin-left:6px">● This device</span>' : ''}
+              <div style="font-size:11.5px;color:var(--text-muted)">${esc(fmtDate(s.created_at))}</div>
+            </div>
             ${!s.is_current ? `<button type="button" class="btn-secondary" style="padding:4px 10px;font-size:11.5px" data-revoke-session="${esc(s.id)}">Revoke</button>` : ''}
           </div>`
         )
         .join('')
-    : '<div style="font-size:12px;color:var(--text-muted)">Active session</div>';
+    : '<div style="font-size:12.5px;color:var(--text-muted)">Active session</div>';
 
   const museOnline = Boolean(state.muse?.connected);
   return `<h2>General</h2>
@@ -1004,7 +1015,10 @@ function renderGeneralPane(state, sessions) {
       <button type="submit" class="btn-secondary">Update Password</button>
     </form>
     <div class="card-box">
-      <div style="font-weight:700;margin-bottom:4px">Active Sessions</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px">
+        <div style="font-weight:700">Active Sessions <span style="font-weight:500;color:var(--text-muted);font-size:12.5px">(${sortedSess.length})</span></div>
+        ${sortedSess.length > 1 ? '<button type="button" class="btn-secondary" style="padding:4px 10px;font-size:11.5px" id="btnRevokeOtherSessions">Sign out other devices</button>' : ''}
+      </div>
       ${sessHtml}
     </div>
     <div style="display:flex;justify-content:flex-end;margin-top:16px">

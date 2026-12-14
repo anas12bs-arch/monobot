@@ -363,15 +363,41 @@ def create_app(settings: Settings | None = None, tunnel: QuickTunnel | None = No
         subject: str = Field(min_length=1, max_length=200)
         body: str = Field(min_length=1, max_length=20000)
 
+    def _friendly_device(req: Request, fallback: str) -> str:
+        ua = req.headers.get("user-agent", "")
+        if not ua or "python" in ua.lower() or "httpx" in ua.lower() or "curl" in ua.lower():
+            return "API / CLI" if fallback == "owner" else fallback
+        os_name = (
+            "iPhone" if "iPhone" in ua else
+            "iPad" if "iPad" in ua else
+            "Android" if "Android" in ua else
+            "Mac" if "Macintosh" in ua else
+            "Windows" if "Windows" in ua else
+            "Linux" if "Linux" in ua else "Browser"
+        )
+        br = (
+            "Chrome" if ("Chrome" in ua and "Edg" not in ua) else
+            "Edge" if "Edg" in ua else
+            "Firefox" if "Firefox" in ua else
+            "Safari" if "Safari" in ua else "Web"
+        )
+        return f"{os_name} · {br}"
+
     # --- Health & Auth ---
     def _issue_session(req: Request, res: Response, device: str) -> None:
         token = secrets.token_urlsafe(36)
         ts = now_iso()
+        label = _friendly_device(req, device) if device == "owner" else device
         with db.tx(write=True) as c:
             c.execute("DELETE FROM sessions WHERE expires < ?", (time.time(),))
             c.execute(
                 "INSERT INTO sessions (token_hash, expires, device, created_at) VALUES (?, ?, ?, ?)",
-                (sha256(token), time.time() + cfg.session_ttl_seconds, device, ts),
+                (sha256(token), time.time() + cfg.session_ttl_seconds, label, ts),
+            )
+            c.execute(
+                """DELETE FROM sessions WHERE token_hash NOT IN (
+                       SELECT token_hash FROM sessions ORDER BY created_at DESC LIMIT 8
+                   )"""
             )
         res.set_cookie(
             COOKIE_NAME,
@@ -479,6 +505,16 @@ def create_app(settings: Settings | None = None, tunnel: QuickTunnel | None = No
                 for r in rows
             ]
         }
+
+    @app.post("/api/auth/sessions/revoke-others")
+    def revoke_other_sessions(req: Request) -> dict[str, Any]:
+        cur_hash = sha256(req.cookies.get(COOKIE_NAME, "")) if req.cookies.get(COOKIE_NAME) else ""
+        with db.tx(write=True) as c:
+            if cur_hash:
+                cur = c.execute("DELETE FROM sessions WHERE token_hash != ?", (cur_hash,))
+            else:
+                cur = c.execute("DELETE FROM sessions")
+        return {"ok": True, "revoked": cur.rowcount}
 
     @app.delete("/api/auth/sessions/{session_id}")
     def revoke_session(session_id: str) -> dict[str, Any]:
