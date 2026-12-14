@@ -137,7 +137,7 @@ function drawWorkspace() {
       const stTxt = ent.status_text || 'Working...';
       const pollAge = state.muse?.poll_age_seconds;
       const museOnline = pollAge !== null && pollAge !== undefined && pollAge <= 60;
-      const safetyNet = pollAge !== null && pollAge !== undefined && pollAge <= 360;
+      const safetyNet = pollAge !== null && pollAge !== undefined && pollAge <= 150;
       const elapsedSec = ent.updated_at ? Math.max(0, Math.floor((Date.now() - Date.parse(ent.updated_at)) / 1000)) : 0;
       if (stTxt.startsWith('Muse is thinking') || stTxt.startsWith('Delegating')) {
         $('#workingText').textContent = elapsedSec >= 3 ? `${stTxt} (${elapsedSec}s)` : stTxt;
@@ -145,8 +145,8 @@ function drawWorkspace() {
         $('#workingText').textContent = museOnline
           ? `Queued · Muse online (picking up${elapsedSec >= 3 ? ` · ${elapsedSec}s` : '...'})`
           : safetyNet
-            ? `Queued · Muse safety net active (≤5m${elapsedSec >= 3 ? ` · ${elapsedSec}s` : ''})`
-            : 'Muse trigger paused (>6m) — check monobot-signal-sync in muse.ai';
+            ? `Queued · Muse safety net active (≤1m${elapsedSec >= 3 ? ` · ${elapsedSec}s` : ''})`
+            : 'Muse is asleep (runtime pause) — open muse.ai and send any message to wake it';
       } else {
         $('#workingText').textContent = stTxt;
       }

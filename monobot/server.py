@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import __version__, connectors_exec, engine, marketplace, oauth_hub, push_notify, qr, scheduler, ssh_manager, web_browser, web_price
 from .config import DOCS_DIR, PUBLIC_DIR, Settings, load_settings
 from .db import Database, ensure_secret_file, hash_password, new_id, now_iso, parse_bot_permissions, sha256, verify_password
-from .muse import build_muse_prompt, create_muse_router, enqueue_outbox, recover_stale_inbox
+from .muse import build_muse_prompt, check_muse_asleep, create_muse_router, enqueue_outbox, recover_stale_inbox
 from .realtime import signal_bus
 from .tunnel import QuickTunnel, detect_tunnel_tools, get_lan_ip
 
@@ -71,6 +71,7 @@ def create_app(settings: Settings | None = None, tunnel: QuickTunnel | None = No
                 await asyncio.sleep(20)
                 try:
                     recover_stale_inbox(db)
+                    check_muse_asleep(db, cfg.data_dir)
                 except Exception:
                     pass
 

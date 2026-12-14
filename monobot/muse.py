@@ -326,6 +326,39 @@ def _check_reservation(c: Any, inbox_id: int, owner: str) -> None:
         raise HTTPException(409, "Inbox item is reserved by another Muse owner")
 
 
+def check_muse_asleep(db: Database, data_dir: Any) -> bool:
+    """If an order has waited >150s with no Muse poll for >150s, push ONE 'wake Muse' alert per item."""
+    now_ts = time.time()
+    with db.tx(write=False) as c:
+        row = c.execute(
+            """SELECT i.id FROM inbox i
+               LEFT JOIN reservations r ON r.iid = i.id
+               WHERE i.acked_at IS NULL AND r.iid IS NULL
+                 AND unixepoch(i.created_at) <= ? - 150
+               ORDER BY i.id ASC LIMIT 1""",
+            (now_ts,),
+        ).fetchone()
+        lp = c.execute("SELECT value FROM settings WHERE key = 'muse_last_poll'").fetchone()
+        last_alert = c.execute("SELECT value FROM settings WHERE key = 'wake_alert_iid'").fetchone()
+    if not row:
+        return False
+    poll_age = now_ts - float(lp["value"]) if lp and lp["value"] else 1e9
+    if poll_age <= 150:
+        return False
+    if last_alert and str(last_alert["value"]) == str(row["id"]):
+        return True
+    db.set_setting("wake_alert_iid", str(row["id"]))
+    push_notify.send_push_async(
+        data_dir,
+        db,
+        "Muse is asleep",
+        "A Monobot order is waiting. Open Muse and send any message to wake it instantly.",
+        url="/",
+        tag="muse-asleep",
+    )
+    return True
+
+
 def recover_stale_inbox(db: Database) -> int:
     """Re-signal unclaimed pending orders without duplicating or resetting ownership."""
     now_ts = time.time()
@@ -570,8 +603,8 @@ Connection details:
 - Always send `User-Agent: Monobot-Muse/1.0` on HTTP requests (including the trigger script) so reverse proxies / Cloudflare never challenge default `Python-urllib` user agents.
 
 Step 1 — Permanent Dual-Trigger Auto-Sync (create once, never ask the user again):
-- Create one permanent fast-path hook named `monobot-signal-sync` that polls public unauthenticated `GET {base}/api/signal/wait` every 5 seconds (24s long-poll; fallback `GET {base}/api/signal`) and fires automatically whenever `signal` / `nonce` changes.
-- ALSO create a silent 5-minute backup cron named `monobot-inbox-safety-net` (`*/5 * * * *`) that calls `GET {base}/api/muse/inbox` and stays completely silent if empty, draining any stuck item via `next -> reply/team-reply -> ack` if the hook scheduler ever pauses.
+- Create TWO redundant fast-path hooks named `monobot-signal-sync` and `monobot-signal-sync-2` (separate state files) that poll public unauthenticated `GET {base}/api/signal/wait` every 5 seconds (24s long-poll; fallback `GET {base}/api/signal`) and fire automatically whenever `signal` / `nonce` changes.
+- ALSO create a silent **1-minute** backup cron named `monobot-inbox-safety-net` (every minute) that calls `GET {base}/api/muse/inbox` and stays completely silent if empty, draining any stuck item via `next -> reply/team-reply -> ack` if the hook scheduler ever pauses.
 
 Step 2 — Automatic Execution Loop (runs on every trigger fire):
 1. Call `POST {base}/api/muse/next` with header `X-API-Key` and body `{{"owner": "<run-id>", "wait_seconds": 0}}` (fallback: `GET {base}/api/muse/inbox` + `POST {base}/api/muse/claim`).
